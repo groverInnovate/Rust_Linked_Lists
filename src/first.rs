@@ -1,6 +1,6 @@
 use std::mem;
 pub struct List {
-    head: Link
+    head: Link,
 }
 
 enum Link {
@@ -15,11 +15,11 @@ struct Node {
 
 impl List {
     pub fn new() -> Self {
-        List { head: Link::Empty}
+        List { head: Link::Empty }
     }
 
-    pub fn push(&mut self, elem:i32) {
-        let new_node = Box::new(Node{
+    pub fn push(&mut self, elem: i32) {
+        let new_node = Box::new(Node {
             elem: elem,
             next: mem::replace(&mut self.head, Link::Empty),
         });
@@ -27,14 +27,26 @@ impl List {
     }
 
     pub fn pop(&mut self) -> Option<i32> {
-        match mem::replace(&mut self.head, Link::Empty){
+        match mem::replace(&mut self.head, Link::Empty) {
             Link::Empty => None,
             Link::More(node) => {
                 self.head = node.next;
                 Some(node.elem)
             }
         }
-        
+    }
+}
+// In this code, it's not possible to drop this in a tail recursive manner. So, this could lead to Stack Overflow for a very long linked list
+// So, implementing a iterative destructor whiche before dropping the node, detaches its next pointer
+
+impl Drop for List {
+    fn drop(&mut self) {
+        let mut cur_link = mem::replace(&mut self.head, Link::Empty);
+        //Running a loop
+        while let Link::More(mut boxed_node) = cur_link {
+            cur_link = mem::replace(&mut boxed_node.next, Link::Empty);
+            //boxed_node goes out of scope and gets dropped here and since Node's next field is empty so, no unbounded recursion occurs
+        }
     }
 }
 
